@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Boy Emulator</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1a1a1a;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        #emulator-container {
+            width: 100vw;
+            height: 100vh;
+            max-width: 800px;
+            max-height: 600px;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            background-color: #000;
+        }
+        #game {
+            width: 100%;
+            height: 100%;
+        }
+        #drop-zone {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            border: 4px dashed #333;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        #drop-zone.dragover {
+            background-color: rgba(46, 204, 113, 0.2);
+            border-color: #2ecc71;
+        }
+        #drop-zone h2 {
+            margin-bottom: 10px;
+            color: #2ecc71;
+        }
+        #drop-zone p {
+            color: #888;
+        }
+        .controls-info {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.3);
+            pointer-events: none;
+        }
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="emulator-container">
+        <div id="game"></div>
+        <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <h2>🎮 Game Boy Emulator</h2>
+            <p>Arraste uma ROM (.gb ou .gbc) ou clique para carregar</p>
+            <p style="font-size: 14px; margin-top: 20px; color: #555;">Núcleo: Gambatte (WASM)</p>
+        </div>
+    </div>
+
+    <input type="file" id="file-input" accept=".gb,.gbc">
+
+    <div class="controls-info">
+        Setas: D-Pad | Z: A | X: B | Enter: Start | Shift: Select
+    </div>
+
+    <script type="text/javascript">
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        let emulatorLoaded = false;
+
+        // Configurações do EmulatorJS
+        window.EJS_player = '#game';
+        window.EJS_core = 'gb';
+        window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+        window.EJS_startOnLoaded = true;
+
+        function loadEmulator(romData) {
+            dropZone.style.display = 'none';
+            
+            const blob = new Blob([romData], { type: 'application/octet-stream' });
+            window.EJS_gameUrl = URL.createObjectURL(blob);
+
+            if (!emulatorLoaded) {
+                const script = document.createElement('script');
+                script.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+                document.body.appendChild(script);
+                emulatorLoaded = true;
+            } else {
+                location.reload(); 
+            }
+        }
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleFile(file);
+        });
+
+        function handleFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                loadEmulator(e.target.result);
+            };
+            reader.readAsArrayBuffer(file);
+        }
+    </script>
+</body>
+</html>
